@@ -10,6 +10,7 @@ code is required, ``submit_mfa_code``.
 """
 
 import logging
+import re
 import sys
 from typing import Any
 
@@ -84,15 +85,25 @@ def _as_float(item: dict[str, Any], keys: tuple[str, ...]) -> float | None:
     return None
 
 
+_OCC_RE = re.compile(r"\d{6}([CP])\d{8}$")
+
+
 def _detect_option_type(item: dict[str, Any]) -> str | None:
     """Best-effort detection of call/put for an option chain item."""
-    for key in ("opt_type", "type", "cp", "pc", "call_put", "callput", "put_call"):
+    # The live API (2026) uses "class": "C"/"P"; the others are fallbacks.
+    for key in ("class", "opt_type", "type", "cp", "pc", "call_put", "callput", "put_call"):
         if key in item and isinstance(item[key], str):
             val = item[key].strip().upper()
             if val.startswith("C"):
                 return "C"
             if val.startswith("P"):
                 return "P"
+    # Last resort: OCC symbol, e.g. "DRAM261218P00039000" -> "P".
+    occ = item.get("opt_symbol")
+    if isinstance(occ, str):
+        m = _OCC_RE.search(occ.strip().upper())
+        if m:
+            return m.group(1)
     return None
 
 

@@ -61,35 +61,39 @@ class SymbolQuote:
             raise QuoteRequestError(response.status_code)
         if response.json().get("error", ""):
             raise QuoteResponseError(symbol, response.json()["error"])
-        self.symbol: str = response.json()["result"]["symbol"]
-        self.sec_type: str = response.json()["result"]["sec_type"]
-        self.tick: str = response.json()["result"]["tick"]
-        self.bid: str = response.json()["result"]["bid"]
-        self.bid_size: str = response.json()["result"]["bid_size"]
-        self.ask: str = response.json()["result"]["ask"]
-        self.ask_size: str = response.json()["result"]["ask_size"]
-        self.last: str = response.json()["result"]["last"]
-        self.change: str = response.json()["result"]["change"]
-        self.high: str = response.json()["result"]["high"]
-        self.low: str = response.json()["result"]["low"]
-        self.bid_mmid: str = response.json()["result"]["bid_mmid"]
-        self.ask_mmid: str = response.json()["result"]["ask_mmid"]
-        self.last_mmid: str = response.json()["result"]["last_mmid"]
-        self.last_size: int = response.json()["result"]["last_size"]
-        self.change_color: str = response.json()["result"]["change_color"]
-        self.volume: str = response.json()["result"]["vol"]
-        self.today_close: float = response.json()["result"]["today_close"]
-        self.open: str = response.json()["result"]["open"]
-        self.quote_time: str = response.json()["result"]["quote_time"]
-        self.last_trade_time: str = response.json()["result"]["last_trade_time"]
-        self.company_name: str = response.json()["result"]["company_name"]
-        self.exchange: str = response.json()["result"]["exchange"]
-        self.has_option: str = response.json()["result"]["has_option"]
-        self.is_etf: bool = bool(response.json()["result"]["is_etf"])
-        self.is_fractional = bool(response.json()["result"]["is_fractional"])
-        self.realtime: str = response.json()["result"]["realtime"]
-        self.nls: str = response.json()["result"]["nls"]
-        self.shares: str = response.json()["result"]["shares"]
+        # Firstrade adds/removes optional fields without notice (e.g. "shares"
+        # disappeared in late 2026); only "symbol" is required, the rest are
+        # read with .get() so a schema change degrades to None instead of a crash.
+        result: dict[str, Any] = response.json()["result"]
+        self.symbol: str = result["symbol"]
+        self.sec_type: str = result.get("sec_type")
+        self.tick: str = result.get("tick")
+        self.bid: str = result.get("bid")
+        self.bid_size: str = result.get("bid_size")
+        self.ask: str = result.get("ask")
+        self.ask_size: str = result.get("ask_size")
+        self.last: str = result.get("last")
+        self.change: str = result.get("change")
+        self.high: str = result.get("high")
+        self.low: str = result.get("low")
+        self.bid_mmid: str = result.get("bid_mmid")
+        self.ask_mmid: str = result.get("ask_mmid")
+        self.last_mmid: str = result.get("last_mmid")
+        self.last_size: int = result.get("last_size")
+        self.change_color: str = result.get("change_color")
+        self.volume: str = result.get("vol")
+        self.today_close: float = result.get("today_close")
+        self.open: str = result.get("open")
+        self.quote_time: str = result.get("quote_time")
+        self.last_trade_time: str = result.get("last_trade_time")
+        self.company_name: str = result.get("company_name")
+        self.exchange: str = result.get("exchange")
+        self.has_option: str = result.get("has_option")
+        self.is_etf: bool = bool(result.get("is_etf"))
+        self.is_fractional = bool(result.get("is_fractional"))
+        self.realtime: str = result.get("realtime")
+        self.nls: str = result.get("nls")
+        self.shares: str = result.get("shares")
 
 
 class OptionQuote:
