@@ -136,6 +136,23 @@ def test_filter_puts_only():
     assert "C" not in types_kept
 
 
+LIVE_CHAIN = {
+    "items": [
+        {"opt_symbol": "DRAM261218C00040000", "strike": 40, "class": "C"},
+        {"opt_symbol": "DRAM261218P00040000", "strike": 40, "class": "P"},
+        {"opt_symbol": "DRAM261218P00041000", "strike": 41},  # no "class"
+    ],
+}
+
+
+def test_filter_live_format_uses_class_and_occ_symbol():
+    out = server._filter_option_chain(LIVE_CHAIN, "put", None, None)
+    assert [i["opt_symbol"] for i in out["items"]] == [
+        "DRAM261218P00040000",
+        "DRAM261218P00041000",
+    ]
+
+
 # ---------------------------------------------------------------------------
 # Serialization
 # ---------------------------------------------------------------------------
@@ -396,3 +413,31 @@ def test_cancel_order_guarded(patched_state):
     server.config.enable_trading = False
     res = call(server.cancel_order, "abc")
     assert res["cancelled"] is False
+
+
+# ---------------------------------------------------------------------------
+# SymbolQuote parsing
+# ---------------------------------------------------------------------------
+
+class _QuoteSession:
+    def __init__(self, result):
+        self._result = result
+
+    def _request(self, method, url):
+        return types.SimpleNamespace(
+            status_code=200, json=lambda: {"error": "", "result": self._result},
+        )
+
+
+def test_symbol_quote_tolerates_missing_fields():
+    from firstrade import symbols
+
+    # "shares" (and most other fields) absent, as in the late-2026 API.
+    q = symbols.SymbolQuote(
+        _QuoteSession({"symbol": "SPY", "last": 731.37, "realtime": "T"}),
+        "123", "SPY",
+    )
+    assert q.symbol == "SPY"
+    assert q.last == 731.37
+    assert q.shares is None
+    assert server._quote_to_dict(q)["realtime"] == "T"
